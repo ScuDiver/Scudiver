@@ -83,12 +83,20 @@ Data: ${new Date().toLocaleString("ro-RO")}
       });
 
       if (!res.ok) {
-        console.error("Resend error sending contact email");
+        const detail = (await res.text()).slice(0, 500);
+        console.error(`Resend refused contact email: HTTP ${res.status} ${detail}`);
         return NextResponse.json(
           { error: "Eroare la trimiterea mesajului. Vă rugăm contactați-ne direct." },
           { status: 500 }
         );
       }
+    } else if (process.env.NODE_ENV === "production") {
+      // Without a key nothing is sent: tell the visitor, never fake a success.
+      console.error("RESEND_API_KEY is not set: contact email not sent");
+      return NextResponse.json(
+        { error: "Eroare la trimiterea mesajului. Vă rugăm contactați-ne direct." },
+        { status: 500 }
+      );
     } else {
       console.log("[DEV] Contact message (email not configured):\n", emailText);
     }
